@@ -1,0 +1,46 @@
+-- Engine 1: Data & Integrity (DBMS). Single source of truth for the database.
+-- Integrity rules live HERE, so bad data is refused even if the web layer is bypassed.
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    username      TEXT NOT NULL UNIQUE CHECK (length(trim(username)) > 0),
+    password_hash TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS products (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name          TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    category      TEXT,
+    price         REAL NOT NULL CHECK (price >= 0),
+    quantity      INTEGER NOT NULL CHECK (quantity >= 0),
+    reorder_level INTEGER NOT NULL DEFAULT 5 CHECK (reorder_level >= 0),
+    expiry_date   TEXT CHECK (expiry_date IS NULL OR date(expiry_date) IS NOT NULL)
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name    TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    phone   TEXT,
+    address TEXT
+);
+
+CREATE TABLE IF NOT EXISTS credit_transactions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    amount      REAL NOT NULL CHECK (amount > 0),
+    amount_paid REAL NOT NULL DEFAULT 0 CHECK (amount_paid >= 0 AND amount_paid <= amount),
+    date_given  TEXT NOT NULL CHECK (date(date_given) IS NOT NULL),
+    due_date    TEXT NOT NULL CHECK (date(due_date) IS NOT NULL),
+    status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid')),
+    CHECK (due_date >= date_given)
+);
+
+-- Indexes for the columns the app searches and joins on most
+CREATE INDEX IF NOT EXISTS idx_products_user      ON products(user_id);
+CREATE INDEX IF NOT EXISTS idx_products_expiry    ON products(user_id, expiry_date);
+CREATE INDEX IF NOT EXISTS idx_customers_user     ON customers(user_id);
+CREATE INDEX IF NOT EXISTS idx_credit_cust_status ON credit_transactions(customer_id, status, due_date);
