@@ -24,3 +24,17 @@ ORDER BY expiry_date;
 -- Q5 Inventory report with stock value (FR-12)
 SELECT name, category, price, quantity, price * quantity AS stock_value
 FROM products WHERE user_id = ? ORDER BY category, name;
+
+-- Q6 Receipt details for one payment (JOIN across 4 tables)
+SELECT p.id, p.amount AS paid_now, p.paid_on, c.name, c.phone, t.amount AS credit_total, t.date_given, t.due_date
+FROM payments p
+JOIN credit_transactions t ON t.id = p.transaction_id
+JOIN customers c ON c.id = t.customer_id
+WHERE p.id = ? AND c.user_id = ?;
+
+-- Q7 Recent payments for the dashboard
+SELECT p.id, p.amount, p.paid_on, c.name
+FROM payments p
+JOIN credit_transactions t ON t.id = p.transaction_id
+JOIN customers c ON c.id = t.customer_id
+WHERE c.user_id = ? ORDER BY p.id DESC LIMIT 4;
