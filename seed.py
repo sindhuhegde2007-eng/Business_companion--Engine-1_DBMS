@@ -38,7 +38,11 @@ cids = [db.execute("INSERT INTO customers (user_id,name,phone,address) VALUES (?
 credits = [(cids[0], 2400, 0, -20, -5), (cids[1], 1250, 250, -10, 2),
            (cids[2], 850, 0, -3, 12), (cids[3], 600, 600, -30, -10)]
 for cid, amt, paid, given, due in credits:
-    db.execute("INSERT INTO credit_transactions (customer_id,amount,amount_paid,date_given,due_date,status)"
-               " VALUES (?,?,?,?,?,?)", (cid, amt, paid, d(given), d(due), "paid" if paid >= amt else "pending"))
+    tid = db.execute("INSERT INTO credit_transactions (customer_id,amount,amount_paid,date_given,due_date,status)"
+                     " VALUES (?,?,?,?,?,?)",
+                     (cid, amt, paid, d(given), d(due), "paid" if paid >= amt else "pending")).lastrowid
+    if paid:   # keep a payment record so a receipt exists for it
+        db.execute("INSERT INTO payments (transaction_id, amount, paid_on) VALUES (?,?,?)",
+                   (tid, paid, d(given + 5)))
 db.commit()
 print(f"Seeded. Log in with username '{username}' and password '{password}'.")

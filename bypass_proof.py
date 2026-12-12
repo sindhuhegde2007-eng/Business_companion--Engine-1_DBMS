@@ -24,6 +24,9 @@ attempts = [
     ("Due date before given date (CHECK)", "INSERT INTO credit_transactions (customer_id,amount,date_given,due_date) VALUES (1,100,'2026-12-10','2026-12-01')"),
     ("Invalid expiry date (CHECK)", "INSERT INTO products (user_id,name,price,quantity,expiry_date) VALUES (1,'Milk',30,1,'not-a-date')"),
     ("Duplicate username (UNIQUE)", "INSERT INTO users (name, username, password_hash) VALUES ('B','a','y')"),
+    ("Zero payment (CHECK)", "INSERT INTO payments (transaction_id, amount, paid_on) VALUES (1, 0, '2026-12-05')"),
+    ("Payment for missing credit (FK)", "INSERT INTO payments (transaction_id, amount, paid_on) VALUES (99, 50, '2026-12-05')"),
+    ("Payment above the credit given (TRIGGER)", "INSERT INTO payments (transaction_id, amount, paid_on) VALUES (1, 900, '2026-12-05')"),
 ]
 ok = True
 for label, sql in attempts:

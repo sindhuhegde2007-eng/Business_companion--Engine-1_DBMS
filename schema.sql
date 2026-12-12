@@ -39,8 +39,26 @@ CREATE TABLE IF NOT EXISTS credit_transactions (
     CHECK (due_date >= date_given)
 );
 
+-- Every payment is stored, so a receipt can be generated and the history is never lost
+CREATE TABLE IF NOT EXISTS payments (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    transaction_id INTEGER NOT NULL REFERENCES credit_transactions(id) ON DELETE CASCADE,
+    amount         REAL NOT NULL CHECK (amount > 0),
+    paid_on        TEXT NOT NULL CHECK (date(paid_on) IS NOT NULL)
+);
+
+-- The database itself refuses payments that add up to more than the credit given
+CREATE TRIGGER IF NOT EXISTS trg_payment_not_over_credit
+BEFORE INSERT ON payments
+WHEN (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE transaction_id = NEW.transaction_id) + NEW.amount
+     > (SELECT amount FROM credit_transactions WHERE id = NEW.transaction_id) + 0.001
+BEGIN
+    SELECT RAISE(ABORT, 'payments exceed the credit given');
+END;
+
 -- Indexes for the columns the app searches and joins on most
 CREATE INDEX IF NOT EXISTS idx_products_user      ON products(user_id);
 CREATE INDEX IF NOT EXISTS idx_products_expiry    ON products(user_id, expiry_date);
 CREATE INDEX IF NOT EXISTS idx_customers_user     ON customers(user_id);
 CREATE INDEX IF NOT EXISTS idx_credit_cust_status ON credit_transactions(customer_id, status, due_date);
+CREATE INDEX IF NOT EXISTS idx_payments_txn       ON payments(transaction_id);
