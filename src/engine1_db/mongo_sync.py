@@ -9,7 +9,7 @@ only prints one warning. To push everything once by hand:  python engine1_db/mon
 """
 import os, sqlite3, sys, time
 
-TABLES = ["users", "products", "customers", "credit_transactions", "payments"]
+TABLES = ["users", "products", "customers", "credit_transactions", "payments", "sales", "sale_items"]
 URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
 DB_NAME = os.environ.get("MONGO_DB", "business_companion")
 

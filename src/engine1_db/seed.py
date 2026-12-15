@@ -44,5 +44,13 @@ for cid, amt, paid, given, due in credits:
     if paid:   # keep a payment record so a receipt exists for it
         db.execute("INSERT INTO payments (transaction_id, amount, paid_on) VALUES (?,?,?)",
                    (tid, paid, d(given + 5)))
+# one demo bill with 5 items (a walk-in customer paying cash)
+prices = {r[0]: (r[1], r[2]) for r in db.execute("SELECT name, id, price FROM products WHERE user_id=?", (uid,))}
+bill = [("Rice 5kg", 1), ("Sugar 1kg", 2), ("Soap", 2), ("Biscuits", 3), ("Notebook", 2)]
+total = sum(prices[n][1] * q for n, q in bill)
+sid = db.execute("INSERT INTO sales (user_id,customer_name,sale_date,total,payment_type) VALUES (?,?,?,?,?)",
+                 (uid, "Walk-in customer", d(-2), total, "cash")).lastrowid
+db.executemany("INSERT INTO sale_items (sale_id,product_id,product_name,unit_price,quantity,line_total) VALUES (?,?,?,?,?,?)",
+               [(sid, prices[n][0], n, prices[n][1], q, prices[n][1] * q) for n, q in bill])
 db.commit()
 print(f"Seeded. Log in with username '{username}' and password '{password}'.")

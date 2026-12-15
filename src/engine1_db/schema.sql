@@ -56,9 +56,34 @@ BEGIN
     SELECT RAISE(ABORT, 'payments exceed the credit given');
 END;
 
+-- A bill: one customer buys several items at once
+CREATE TABLE IF NOT EXISTS sales (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id               INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    customer_id           INTEGER REFERENCES customers(id) ON DELETE SET NULL,   -- empty for a walk-in customer
+    customer_name         TEXT NOT NULL,                                          -- kept so old bills stay readable
+    credit_transaction_id INTEGER REFERENCES credit_transactions(id) ON DELETE SET NULL,
+    sale_date             TEXT NOT NULL CHECK (date(sale_date) IS NOT NULL),
+    total                 REAL NOT NULL CHECK (total > 0),
+    payment_type          TEXT NOT NULL CHECK (payment_type IN ('cash', 'credit'))
+);
+
+-- The items on a bill (price and name are copied, so a later price change does not alter old bills)
+CREATE TABLE IF NOT EXISTS sale_items (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    sale_id      INTEGER NOT NULL REFERENCES sales(id) ON DELETE CASCADE,
+    product_id   INTEGER REFERENCES products(id) ON DELETE SET NULL,
+    product_name TEXT NOT NULL,
+    unit_price   REAL NOT NULL CHECK (unit_price >= 0),
+    quantity     INTEGER NOT NULL CHECK (quantity > 0),
+    line_total   REAL NOT NULL CHECK (line_total >= 0)
+);
+
 -- Indexes for the columns the app searches and joins on most
 CREATE INDEX IF NOT EXISTS idx_products_user      ON products(user_id);
 CREATE INDEX IF NOT EXISTS idx_products_expiry    ON products(user_id, expiry_date);
 CREATE INDEX IF NOT EXISTS idx_customers_user     ON customers(user_id);
 CREATE INDEX IF NOT EXISTS idx_credit_cust_status ON credit_transactions(customer_id, status, due_date);
 CREATE INDEX IF NOT EXISTS idx_payments_txn       ON payments(transaction_id);
+CREATE INDEX IF NOT EXISTS idx_sales_user_date    ON sales(user_id, sale_date);
+CREATE INDEX IF NOT EXISTS idx_sale_items_sale    ON sale_items(sale_id);

@@ -38,3 +38,13 @@ FROM payments p
 JOIN credit_transactions t ON t.id = p.transaction_id
 JOIN customers c ON c.id = t.customer_id
 WHERE c.user_id = ? ORDER BY p.id DESC LIMIT 4;
+
+-- Q8 Bill with all its items (JOIN)
+SELECT s.id, s.sale_date, s.customer_name, s.payment_type, i.product_name, i.quantity, i.unit_price, i.line_total, s.total
+FROM sales s JOIN sale_items i ON i.sale_id = s.id
+WHERE s.id = ? AND s.user_id = ? ORDER BY i.id;
+
+-- Q9 Sales total for today and this month (aggregate)
+SELECT COALESCE(SUM(CASE WHEN sale_date = date('now') THEN total END), 0) AS today,
+       COALESCE(SUM(CASE WHEN sale_date >= date('now', 'start of month') THEN total END), 0) AS this_month
+FROM sales WHERE user_id = ?;

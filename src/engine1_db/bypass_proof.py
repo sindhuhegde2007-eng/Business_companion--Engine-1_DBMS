@@ -10,6 +10,8 @@ db.execute("PRAGMA foreign_keys = ON")
 db.executescript(open(os.path.join(HERE, "schema.sql"), encoding="utf-8").read())
 db.execute("INSERT INTO users (name, username, password_hash) VALUES ('A','a','x')")
 db.execute("INSERT INTO customers (user_id, name) VALUES (1, 'Ravi')")
+db.execute("INSERT INTO products (user_id, name, price, quantity) VALUES (1, 'Soap', 38, 5)")
+db.execute("INSERT INTO sales (user_id, customer_name, sale_date, total, payment_type) VALUES (1, 'Ravi', '2026-12-10', 38, 'cash')")
 db.execute("INSERT INTO credit_transactions (customer_id, amount, date_given, due_date)"
            " VALUES (1, 500, '2026-12-01', '2026-12-10')")
 
@@ -27,6 +29,10 @@ attempts = [
     ("Zero payment (CHECK)", "INSERT INTO payments (transaction_id, amount, paid_on) VALUES (1, 0, '2026-12-05')"),
     ("Payment for missing credit (FK)", "INSERT INTO payments (transaction_id, amount, paid_on) VALUES (99, 50, '2026-12-05')"),
     ("Payment above the credit given (TRIGGER)", "INSERT INTO payments (transaction_id, amount, paid_on) VALUES (1, 900, '2026-12-05')"),
+    ("Selling more than the stock (CHECK)", "UPDATE products SET quantity = quantity - 10 WHERE id = 1"),
+    ("Bill item with zero quantity (CHECK)", "INSERT INTO sale_items (sale_id, product_id, product_name, unit_price, quantity, line_total) VALUES (1, 1, 'Soap', 38, 0, 0)"),
+    ("Bill item for a missing bill (FK)", "INSERT INTO sale_items (sale_id, product_id, product_name, unit_price, quantity, line_total) VALUES (99, 1, 'Soap', 38, 1, 38)"),
+    ("Invalid payment type on a bill (CHECK)", "INSERT INTO sales (user_id, customer_name, sale_date, total, payment_type) VALUES (1, 'Ravi', '2026-12-10', 38, 'barter')"),
 ]
 ok = True
 for label, sql in attempts:
