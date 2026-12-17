@@ -17,7 +17,10 @@ CREATE TABLE IF NOT EXISTS products (
     price         REAL NOT NULL CHECK (price >= 0),
     quantity      INTEGER NOT NULL CHECK (quantity >= 0),
     reorder_level INTEGER NOT NULL DEFAULT 5 CHECK (reorder_level >= 0),
-    expiry_date   TEXT CHECK (expiry_date IS NULL OR date(expiry_date) IS NOT NULL)
+    expiry_date   TEXT CHECK (expiry_date IS NULL OR date(expiry_date) IS NOT NULL),
+    batch_no      TEXT,      -- medicine batch number printed on the pack
+    pack          TEXT,      -- pack size, for example 10'S or 60ML
+    notes         TEXT       -- free note, for example: Verify formulation
 );
 
 CREATE TABLE IF NOT EXISTS customers (
